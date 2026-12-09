@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Token Launch Radar</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="radar-sky" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="radar-mark" aria-hidden="true"><span class="sweep"></span><span class="blip one"></span><span class="blip two"></span></div>
+      <div class="brand-copy">
+        <p class="eyebrow">Pre-token intelligence</p>
+        <h1>Token Launch Radar</h1>
+        <p class="brand-sub">Frozen DeFi snapshot <span id="snapshot-date">—</span> · peer-ratio valuation · farm plans</p>
+      </div>
+    </div>
+    <div class="stats" id="stats" aria-label="Snapshot counts"></div>
+  </header>
+
+  <section class="method" aria-label="Methodology">
+    <div class="method-lead">
+      <span class="method-kicker">How the radar thinks</span>
+      <span class="method-rule"></span>
+    </div>
+    <div class="method-item">
+      <span class="method-num">01</span>
+      <div><strong>Peer-ratio FDV</strong><p>Median market cap ÷ TVL of tokenized peers, applied to each pre-token protocol's TVL.</p></div>
+    </div>
+    <div class="method-item">
+      <span class="method-num">02</span>
+      <div><strong>Category airdrop share</strong><p>Implied FDV × the category's community share: Dexes 10%, Bridge 9%, Lending 8%, and so on.</p></div>
+    </div>
+    <div class="method-item">
+      <span class="method-num">03</span>
+      <div><strong>Competing farmers</strong><p>Estimated from TVL and category heat, so expected value = pool ÷ participants.</p></div>
+    </div>
+    <div class="method-item">
+      <span class="method-num">04</span>
+      <div><strong>Momentum &amp; confidence</strong><p>Seven-day TVL change tilts value and score; confidence reflects size, listing age and data.</p></div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <section class="board-panel" aria-label="Ranked protocols">
+      <div class="controls">
+        <label class="control search-control">
+          <span class="control-label">Search</span>
+          <input id="search" type="search" placeholder="Name, slug, category or chain" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="control">
+          <span class="control-label">Category</span>
+          <select id="category"></select>
+        </label>
+        <label class="control">
+          <span class="control-label">Chain</span>
+          <select id="chain"></select>
+        </label>
+        <button id="reset" class="reset" type="button">Reset</button>
+        <span id="result-count" class="result-count">Loading board…</span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="board-table">
+          <thead>
+            <tr>
+              <th scope="col" class="sortable rank-col" data-sort="rank">Rank</th>
+              <th scope="col" class="sortable" data-sort="name">Protocol</th>
+              <th scope="col" class="sortable" data-sort="category">Category</th>
+              <th scope="col" class="sortable" data-sort="chains">Chains</th>
+              <th scope="col" class="sortable num" data-sort="tvl_usd">TVL</th>
+              <th scope="col" class="sortable num" data-sort="change_7d">7d</th>
+              <th scope="col" class="sortable num" data-sort="implied_fdv_usd">Implied FDV</th>
+              <th scope="col" class="sortable num" data-sort="expected_value_usd">EV / farmer</th>
+              <th scope="col" class="sortable conf-col" data-sort="confidence">Confidence</th>
+              <th scope="col" class="sortable num" data-sort="score">Score</th>
+            </tr>
+          </thead>
+          <tbody id="board-body">
+            <tr><td colspan="10" class="empty">Loading board…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside id="detail" class="detail" aria-label="Protocol detail" hidden></aside>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-source"><span class="foot-dot" aria-hidden="true"></span><span id="data-source">Snapshot source</span></div>
+    <p class="foot-note">Implied values are model estimates, not predictions or investment advice. A protocol may never issue a token, and farming can lose money. This page reads a local data file and makes no network requests.</p>
+  </footer>
+
+  <script src="../data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

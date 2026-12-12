@@ -7,5 +7,5 @@ Window size for every capture: **1440 × 900** (device scale 1, browser chrome e
 scrolled after load).
 
 1. **Board** — open `dashboard/index.html`, capture `screenshots/1-board.png`.
-2. **Detail** — open `dashboard/index.html?slug=usdt0` (rank 1 on this snapshot), capture `screenshots/2-detail.png`.
+2. **Detail** — open `dashboard/index.html?slug=usdt0` (a prominent board row), capture `screenshots/2-detail.png`.
 3. **Filtered** — open `dashboard/index.html?chain=Ethereum`, capture `screenshots/3-filtered.png`.

@@ -148,6 +148,9 @@ const MIN_PARTICIPANTS = 500;
 const MAX_PARTICIPANTS = 250_000;
 const TARGET_ROWS = 250;
 
+/** The gate accepts an implied value from 1 to this many whole dollars. */
+const MAX_IMPLIED_VALUE_USD = 100_000_000_000_000;
+
 // ---------------------------------------------------------------- arithmetic helpers
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -355,6 +358,7 @@ export interface BoardRow {
   change_7d: number | null;
   has_token: boolean;
   watchlist: boolean;
+  implied_value_usd: number;
   implied_fdv_usd: number;
   airdrop_pool_usd: number;
   est_participants: number;
@@ -398,6 +402,7 @@ function rowFor(protocol: SnapshotProtocol, options: RowOptions): BoardRow {
     : protocol.mcap_usd !== null && protocol.mcap_usd > 0
       ? protocol.mcap_usd
       : protocol.tvl_usd * ratio;
+  const impliedValue = clamp(roundMoney(impliedRaw), 1, MAX_IMPLIED_VALUE_USD);
   const share = AIRDROP_SHARE[key] ?? DEFAULT_SHARE;
   const heat = CATEGORY_HEAT[key] ?? DEFAULT_HEAT;
   const poolRaw = impliedRaw * share;
@@ -429,6 +434,7 @@ function rowFor(protocol: SnapshotProtocol, options: RowOptions): BoardRow {
     change_7d: protocol.change_7d,
     has_token: !preToken,
     watchlist: options.watchlist,
+    implied_value_usd: impliedValue,
     implied_fdv_usd: roundMoney(impliedRaw),
     airdrop_pool_usd: roundMoney(poolRaw),
     est_participants: participants,
@@ -437,7 +443,7 @@ function rowFor(protocol: SnapshotProtocol, options: RowOptions): BoardRow {
     score: roundTo(scoreRaw, 2),
     farm_steps: farmPlan(protocol),
   };
-  for (const field of ['tvl_usd', 'implied_fdv_usd', 'airdrop_pool_usd', 'expected_value_usd', 'confidence', 'score'] as const) {
+  for (const field of ['tvl_usd', 'implied_value_usd', 'implied_fdv_usd', 'airdrop_pool_usd', 'expected_value_usd', 'confidence', 'score'] as const) {
     if (!Number.isFinite(row[field])) throw new Error(`model produced a non-finite ${field} for ${protocol.slug}`);
   }
   return row;
@@ -450,9 +456,15 @@ const byScoreThenSize = (a: BoardRow, b: BoardRow): number => {
   return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
 };
 
+/** The gate's board order: implied value descending, then slug ascending when values tie. */
+const byImpliedValueThenSlug = (a: BoardRow, b: BoardRow): number => {
+  if (b.implied_value_usd !== a.implied_value_usd) return b.implied_value_usd - a.implied_value_usd;
+  return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+};
+
 /**
  * Build the ranked board: every watchlist slug, then the highest-scoring pre-token protocols until the
- * board holds 250 rows, sorted by score with ranks 1..N.
+ * board holds 250 rows, sorted by implied value descending with ranks 1..N.
  */
 export function buildBoard(snapshot: Snapshot): Board {
   const { category_ratios, global_ratio } = computeRatios(snapshot.protocols);
@@ -468,7 +480,7 @@ export function buildBoard(snapshot: Snapshot): Board {
   const watchSlugs = new Set(watchRows.map((row) => row.slug));
   const fillers = scored.filter((row) => !watchSlugs.has(row.slug)).sort(byScoreThenSize);
   const room = Math.max(0, TARGET_ROWS - watchRows.length);
-  const selected = [...watchRows, ...fillers.slice(0, room)].sort(byScoreThenSize);
+  const selected = [...watchRows, ...fillers.slice(0, room)].sort(byImpliedValueThenSlug);
   selected.forEach((row, index) => {
     row.rank = index + 1;
   });
@@ -506,6 +518,13 @@ export function validateBoard(board: Board, snapshot: Snapshot): void {
     if (seen.has(row.slug)) throw new Error(`board holds ${row.slug} twice`);
     seen.add(row.slug);
     if (!known.has(row.slug)) throw new Error(`board row ${row.slug} is not in the snapshot`);
+    if (
+      !Number.isSafeInteger(row.implied_value_usd) ||
+      row.implied_value_usd < 1 ||
+      row.implied_value_usd > MAX_IMPLIED_VALUE_USD
+    ) {
+      throw new Error(`${row.slug} has an invalid implied value ${row.implied_value_usd}`);
+    }
     if (row.farm_steps.length < 5 || row.farm_steps.length > 7) {
       throw new Error(`${row.slug} has ${row.farm_steps.length} farm steps, outside 5-7`);
     }
@@ -517,6 +536,19 @@ export function validateBoard(board: Board, snapshot: Snapshot): void {
       throw new Error(`${row.slug} has an invalid expected value`);
     }
   });
+  for (let index = 1; index < rows.length; index++) {
+    const previous = rows[index - 1]!;
+    const row = rows[index]!;
+    if (row.implied_value_usd > previous.implied_value_usd) {
+      throw new Error(`rank ${row.rank} (${row.slug}) has a higher implied value than rank ${previous.rank}`);
+    }
+    if (row.implied_value_usd === previous.implied_value_usd && row.slug < previous.slug) {
+      throw new Error(`ties at rank ${previous.rank}-${row.rank} are not in slug order`);
+    }
+  }
+  if (rows.length >= 2 && rows[0]!.implied_value_usd === rows[rows.length - 1]!.implied_value_usd) {
+    throw new Error(`all ${rows.length} rows share the same implied value`);
+  }
   for (const slug of snapshot.watchlist) {
     if (!seen.has(slug) && known.has(slug)) throw new Error(`board misses watchlist protocol ${slug}`);
   }

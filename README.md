@@ -67,12 +67,14 @@ is either a watchlist protocol or excluded.
    watchlist_bonus (12) + clamp(change_7d, -0.5, 1.0) * 6`, rounded to two decimals.
 
 Money fields are rounded to whole dollars. Rows carry the rank, protocol identity, category, chains,
-TVL, 7-day change, token flag, watchlist flag, implied FDV, airdrop pool, estimated farmers, expected
-value per farmer, confidence, score and farm steps.
+TVL, 7-day change, token flag, watchlist flag, implied value (`implied_value_usd`, the same whole-dollar
+figure as implied FDV), implied FDV, airdrop pool, estimated farmers, expected value per farmer,
+confidence, score and farm steps.
 
 The board includes every watchlist slug that exists in the snapshot, then fills with the
-highest-scoring pre-token protocols to 250 rows, and ranks by score descending. Tokenized
-non-watchlist protocols are excluded.
+highest-scoring pre-token protocols to 250 rows, and ranks by implied value descending with a slug
+ascending tie-break. Tokenized non-watchlist protocols are excluded. The dashboard's default view
+shows that board order.
 
 ## Farm plans
 
@@ -100,11 +102,11 @@ State is reflected in query parameters so a view can be linked or captured: `?q=
 
 ### Screenshots
 
-The repository ships `screenshots/.gitkeep` only; the three captures are rendered later from
-`scripts/SHOOT.md`. Because `buildDossier` refuses an empty screenshots directory, a run with no
-captures writes a single transparent `placeholder.png` in the **output** screenshots directory so it
-can still produce `dossier.json`. A run made after the real captures are rendered copies those and
-skips the placeholder.
+The repository ships the three rendered 1440×900 captures described in `scripts/SHOOT.md`, and every
+run copies them into the output tree. Because `buildDossier` refuses an empty screenshots directory, a
+run whose `screenshots/` holds no captures writes a single transparent `placeholder.png` in the
+**output** screenshots directory so it can still produce `dossier.json`; a run with captures skips the
+placeholder.
 
 ## Layout
 
@@ -114,8 +116,8 @@ lib/model.ts            parsing, ratios, scoring, farm plans, board building
 dashboard/index.html    page shell and methodology strip
 dashboard/app.css       dark radar styling
 dashboard/app.js        rendering, filtering, sorting, detail panel
-screenshots/.gitkeep    placeholder for later captures
-scripts/SHOOT.md        the three capture views
+screenshots/*.png       the three rendered capture views
+scripts/SHOOT.md        how the three captures were staged
 vendor/                 vendored make.fun dossier library (unmodified)
 LICENSE                 MIT
 ```

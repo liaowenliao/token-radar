@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const state = { q: '', category: '', chain: '', slug: '', sort: 'score', dir: 'desc' };
+  const state = { q: '', category: '', chain: '', slug: '', sort: 'rank', dir: 'asc' };
   const SORT_FIELDS = new Set([
     'rank',
     'name',
@@ -10,6 +10,7 @@
     'chains',
     'tvl_usd',
     'change_7d',
+    'implied_value_usd',
     'implied_fdv_usd',
     'expected_value_usd',
     'confidence',
@@ -22,6 +23,7 @@
     chains: 'asc',
     tvl_usd: 'desc',
     change_7d: 'desc',
+    implied_value_usd: 'desc',
     implied_fdv_usd: 'desc',
     expected_value_usd: 'desc',
     confidence: 'desc',
@@ -103,6 +105,7 @@
       change_7d: Number.isFinite(change) ? change : null,
       has_token: Boolean(raw.has_token),
       watchlist: Boolean(raw.watchlist),
+      implied_value_usd: Number(raw.implied_value_usd) || 0,
       implied_fdv_usd: Number(raw.implied_fdv_usd) || 0,
       airdrop_pool_usd: Number(raw.airdrop_pool_usd) || 0,
       est_participants: Number(raw.est_participants) || 0,
@@ -120,7 +123,10 @@
     state.chain = params.get('chain') ?? '';
     state.slug = params.get('slug') ?? '';
     const sort = params.get('sort');
-    if (sort !== null && SORT_FIELDS.has(sort)) state.sort = sort;
+    if (sort !== null && SORT_FIELDS.has(sort)) {
+      state.sort = sort;
+      state.dir = SORT_DEFAULT_DIR[sort] ?? 'desc';
+    }
     const direction = params.get('dir');
     if (direction === 'asc' || direction === 'desc') state.dir = direction;
   }
@@ -131,7 +137,7 @@
     if (state.category) params.set('category', state.category);
     if (state.chain) params.set('chain', state.chain);
     if (state.slug) params.set('slug', state.slug);
-    if (state.sort !== 'score' || state.dir !== 'desc') {
+    if (state.sort !== 'rank' || state.dir !== 'asc') {
       params.set('sort', state.sort);
       params.set('dir', state.dir);
     }
@@ -392,8 +398,8 @@
     state.category = '';
     state.chain = '';
     state.slug = '';
-    state.sort = 'score';
-    state.dir = 'desc';
+    state.sort = 'rank';
+    state.dir = 'asc';
     $('#search').value = '';
     $('#category').value = '';
     $('#chain').value = '';
